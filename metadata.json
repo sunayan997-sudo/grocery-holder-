@@ -1,0 +1,14 @@
+{
+  "name": "Grocery Holder",
+  "description": "A premium AI-powered grocery management platform for families and businesses, featuring smart lists, pantry tracking, and budget analytics.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "AI Shopping Assistant",
+    "Real-time Collaboration",
+    "Budget Analytics",
+    "Smart Pantry Management"
+  ]
+}

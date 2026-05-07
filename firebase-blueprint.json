@@ -1,0 +1,92 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information and settings",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "language": { "type": "string", "enum": ["en", "hi"] }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "GroceryList": {
+      "title": "Grocery List",
+      "description": "Main list container for collaborative shopping",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "members": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "ownerId", "members", "createdAt"]
+    },
+    "GroceryItem": {
+      "title": "Grocery Item",
+      "description": "An item within a grocery list",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "note": { "type": "string" },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "isCompleted": { "type": "boolean" },
+        "addedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "isCompleted", "updatedAt"]
+    },
+    "PantryItem": {
+      "title": "Pantry Item",
+      "description": "Items in the user's pantry tracking stock",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "expiryDate": { "type": "string", "format": "date-time" },
+        "lowStockThreshold": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "quantity", "updatedAt"]
+    },
+    "Budget": {
+      "title": "Budget",
+      "description": "Monthly budget tracking",
+      "type": "object",
+      "properties": {
+        "limit": { "type": "number" },
+        "spent": { "type": "number" },
+        "history": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Recipe": {
+      "title": "Recipe",
+      "description": "Saved recipes used for generating lists",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "ingredients": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/grocery_lists/{listId}": { "schema": "GroceryList", "description": "Collaborative lists" },
+    "/grocery_lists/{listId}/items/{itemId}": { "schema": "GroceryItem", "description": "Items in a list" },
+    "/users/{userId}/pantry/{itemId}": { "schema": "PantryItem", "description": "Personal pantry tracking" },
+    "/users/{userId}/budgets/{monthYear}": { "schema": "Budget", "description": "Monthly budgets" },
+    "/users/{userId}/recipes/{recipeId}": { "schema": "Recipe", "description": "User recipes" }
+  }
+}

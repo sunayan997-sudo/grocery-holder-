@@ -1,0 +1,118 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isUser(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // --- Validation Helpers ---
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'createdAt']) &&
+             data.email is string && data.email.size() <= 200 &&
+             data.createdAt == request.time;
+    }
+
+    function isValidGroceryList(data) {
+      return data.keys().hasAll(['name', 'ownerId', 'members', 'createdAt']) &&
+             data.name is string && data.name.size() <= 100 &&
+             data.ownerId == request.auth.uid &&
+             data.members is list && data.members.size() <= 50 &&
+             data.createdAt == request.time;
+    }
+
+    function isValidGroceryItem(data) {
+      return data.keys().hasAll(['name', 'category', 'isCompleted', 'updatedAt']) &&
+             data.name is string && data.name.size() <= 100 &&
+             data.category is string &&
+             data.isCompleted is bool &&
+             data.updatedAt == request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // Users
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if false; // Security: no listing users
+      allow create: if isUser(userId) && isValidUser(incoming());
+      allow update: if isUser(userId) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'language', 'updatedAt']) &&
+        incoming().updatedAt == request.time
+      );
+    }
+
+    // Grocery Lists
+    match /grocery_lists/{listId} {
+      function isMember() {
+        return isSignedIn() && (request.auth.uid in existing().members);
+      }
+
+      allow get: if isMember();
+      allow list: if isSignedIn() && (request.auth.uid in resource.data.members);
+      allow create: if isSignedIn() && isValidGroceryList(incoming());
+      allow update: if isMember() && (
+        // Owner actions: Manage members, rename
+        (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasAny(['name', 'members', 'updatedAt'])) ||
+        // Member actions: only updatedAt or minor stuff? Usually members stay in sync
+        (incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']))
+      ) && incoming().updatedAt == request.time;
+      allow delete: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      // Grocery Items subcollection
+      match /items/{itemId} {
+        function parentIsMember() {
+          return isSignedIn() && (request.auth.uid in get(/databases/$(database)/documents/grocery_lists/$(listId)).data.members);
+        }
+
+        allow read: if parentIsMember();
+        allow create: if parentIsMember() && isValidGroceryItem(incoming());
+        allow update: if parentIsMember() && (
+          // Toggle completion, update details
+          incoming().diff(existing()).affectedKeys().hasAny(['name', 'category', 'quantity', 'unit', 'note', 'priority', 'isCompleted', 'updatedAt'])
+        ) && incoming().updatedAt == request.time;
+        allow delete: if parentIsMember();
+      }
+    }
+
+    // Pantry Items (Per User)
+    match /users/{userId}/pantry/{itemId} {
+      allow read, write: if isUser(userId);
+    }
+
+    // Budgets (Per User)
+    match /users/{userId}/budgets/{monthYear} {
+      allow read, write: if isUser(userId);
+    }
+
+    // Recipes (Per User)
+    match /users/{userId}/recipes/{recipeId} {
+      allow read, write: if isUser(userId);
+    }
+  }
+}
